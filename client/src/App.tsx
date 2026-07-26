@@ -16,8 +16,8 @@ import AiAssistant from './pages/AiAssistant';
 import AdminAuditLogs from './pages/AdminAuditLogs';
 
 export default function App() {
-  const [token, setToken] = useState<string | null>("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6InUxIiwidXNlcm5hbWUiOiJhZG1pbiIsInJvbGUiOiJBZG1pbmlzdHJhdG9yIiwibmFtZSI6IkRyLiBQcmF2ZWVuIFNvb2QsIElQUyIsImRpc3RyaWN0IjoiQWxsIiwic3RhdGlvbiI6IkFsbCIsImlhdCI6MTc4NTA2ODAyMCwiZXhwIjoxNzg1MTExMjIwfQ.p3U4QIPidL8h-03ygavqr-UptF-TiMPXKpEPIXMDOik");
-  const [user, setUser] = useState<any>({ id: "u1", username: "admin", role: "Administrator", name: "Dr. Praveen Sood, IPS", district: "All", station: "All", phone: "9900012345", email: "admin@ksp.gov.in" });
+  const [token, setToken] = useState<string | null>(localStorage.getItem('token'));
+  const [user, setUser] = useState<any>(null);
   
   // Navigation State
   const [activeTab, setActiveTab] = useState('dashboard');
