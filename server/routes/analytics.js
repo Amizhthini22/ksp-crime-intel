@@ -1,5 +1,4 @@
 const express = require('express');
-const db = require('../db');
 const { authenticateJWT } = require('./auth');
 
 const router = express.Router();
@@ -32,10 +31,10 @@ function calculatePearsonCorrelation(x, y) {
 }
 
 // 1. KPI Cards and Home Dashboard summary statistics
-router.get('/summary', authenticateJWT, (req, res) => {
-  const firs = db.getCollection('firs');
-  const suspects = db.getCollection('suspects');
-  const cases = db.getCollection('cases');
+router.get('/summary', authenticateJWT, async (req, res) => {
+  const firs = await req.db.getCollection('firs');
+  const suspects = await req.db.getCollection('suspects');
+  const cases = await req.db.getCollection('cases');
 
   const totalCrimes = firs.length;
   
@@ -104,8 +103,8 @@ router.get('/summary', authenticateJWT, (req, res) => {
 });
 
 // 2. Trend analytics
-router.get('/trend', authenticateJWT, (req, res) => {
-  const firs = db.getCollection('firs');
+router.get('/trend', authenticateJWT, async (req, res) => {
+  const firs = await req.db.getCollection('firs');
   
   // Group by Month (Year-Month)
   const monthlyData = {};
@@ -129,8 +128,8 @@ router.get('/trend', authenticateJWT, (req, res) => {
 });
 
 // 3. Temporal (Hourly Crime Clock and Day of Week distributions)
-router.get('/temporal', authenticateJWT, (req, res) => {
-  const firs = db.getCollection('firs');
+router.get('/temporal', authenticateJWT, async (req, res) => {
+  const firs = await req.db.getCollection('firs');
   
   const hourly = Array(24).fill(0);
   const daily = { Sunday: 0, Monday: 0, Tuesday: 0, Wednesday: 0, Thursday: 0, Friday: 0, Saturday: 0 };
@@ -160,8 +159,8 @@ router.get('/temporal', authenticateJWT, (req, res) => {
 });
 
 // 4. Anomaly Spikes detection (Z-Score analysis per district)
-router.get('/anomalies', authenticateJWT, (req, res) => {
-  const firs = db.getCollection('firs');
+router.get('/anomalies', authenticateJWT, async (req, res) => {
+  const firs = await req.db.getCollection('firs');
   
   // Compute monthly volume per district
   const districtMonthly = {}; // { 'Bengaluru': { '2025-08': 5, '2025-09': 8 ... } }
@@ -211,8 +210,8 @@ router.get('/anomalies', authenticateJWT, (req, res) => {
 });
 
 // 5. Socioeconomic overlays and correlation matrices
-router.get('/socioeconomic', authenticateJWT, (req, res) => {
-  const firs = db.getCollection('firs');
+router.get('/socioeconomic', authenticateJWT, async (req, res) => {
+  const firs = await req.db.getCollection('firs');
 
   // Socioeconomic values per district (from static details seeded in generateData.js)
   const districtsMetadata = {

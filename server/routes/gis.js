@@ -1,5 +1,4 @@
 const express = require('express');
-const db = require('../db');
 const { authenticateJWT } = require('./auth');
 
 const router = express.Router();
@@ -18,9 +17,9 @@ function haversineDistance(lat1, lon1, lat2, lon2) {
 }
 
 // 1. Get GIS crime points, hotspots, and risk layers
-router.get('/pins', authenticateJWT, (req, res) => {
-  const firs = db.getCollection('firs');
-  const stations = db.getCollection('police_stations');
+router.get('/pins', authenticateJWT, async (req, res) => {
+  const firs = await req.db.getCollection('firs');
+  const stations = await req.db.getCollection('police_stations');
 
   const pins = firs.map(f => ({
     id: f.id,
@@ -47,7 +46,7 @@ router.get('/pins', authenticateJWT, (req, res) => {
 });
 
 // 2. Geofence violation checking API
-router.post('/check-geofence', authenticateJWT, (req, res) => {
+router.post('/check-geofence', authenticateJWT, async (req, res) => {
   const { latitude, longitude } = req.body;
   if (!latitude || !longitude) {
     return res.status(400).json({ error: 'Latitude and Longitude are required' });
@@ -96,7 +95,7 @@ router.post('/check-geofence', authenticateJWT, (req, res) => {
 });
 
 // 3. Find nearby entities (CCTV, Police stations, hospitals)
-router.get('/nearby', authenticateJWT, (req, res) => {
+router.get('/nearby', authenticateJWT, async (req, res) => {
   const lat = parseFloat(req.query.lat);
   const lon = parseFloat(req.query.lon);
   const radius = parseFloat(req.query.radius || 5.0); // Default 5km radius
@@ -105,8 +104,8 @@ router.get('/nearby', authenticateJWT, (req, res) => {
     return res.status(400).json({ error: 'Latitude and longitude query params are required' });
   }
 
-  const stations = db.getCollection('police_stations');
-  const firs = db.getCollection('firs');
+  const stations = await req.db.getCollection('police_stations');
+  const firs = await req.db.getCollection('firs');
 
   // Generate mock CCTV poles and Hospitals dynamically based on coordinate anchor (seeded)
   const nearbyStations = stations

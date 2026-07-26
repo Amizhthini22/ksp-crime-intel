@@ -2,7 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const morgan = require('morgan');
 const path = require('path');
-const db = require('./db');
+const dbFactory = require('./db');
 
 const { router: authRouter, authenticateJWT, requireRole } = require('./routes/auth');
 const crimesRouter = require('./routes/crimes');
@@ -18,6 +18,10 @@ const PORT = process.env.PORT || 5000;
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 app.use(morgan('dev'));
+app.use((req, res, next) => {
+  req.db = dbFactory(req);
+  next();
+});
 
 // Connect Modular API Routes
 app.use('/api/auth', authRouter);
@@ -28,9 +32,9 @@ app.use('/api/graph', graphRouter);
 app.use('/api/ai', aiRouter);
 
 // 1. Cases endpoints (Case Management)
-app.get('/api/cases', authenticateJWT, (req, res) => {
-  const cases = db.getCollection('cases');
-  const firs = db.getCollection('firs');
+app.get('/api/cases', authenticateJWT, async (req, res) => {
+  const cases = await req.db.getCollection('cases');
+  const firs = await req.db.getCollection('firs');
 
   // Enrich cases with category, district, severity from FIRs
   const enriched = cases.map(c => {
@@ -47,26 +51,26 @@ app.get('/api/cases', authenticateJWT, (req, res) => {
   res.json(enriched);
 });
 
-app.put('/api/cases/:id', authenticateJWT, requireRole(['Administrator', 'SCRB Officer', 'District Officer', 'Police Station Officer']), (req, res) => {
+app.put('/api/cases/:id', authenticateJWT, requireRole(['Administrator', 'SCRB Officer', 'District Officer', 'Police Station Officer']), async (req, res) => {
   const { id } = req.params;
   const updates = req.body;
 
-  const updated = db.update('cases', id, updates);
+  const updated = await req.db.update('cases', id, updates);
   if (!updated) {
     return res.status(404).json({ error: 'Case file not found' });
   }
 
   // If status is closed, auto-update the linked FIR status to Solved
   if (updates.status === 'Closed') {
-    db.update('firs', updated.fir_id, { status: 'Solved' });
+    await req.db.update('firs', updated.fir_id, { status: 'Solved' });
   }
 
-  db.logAction(req.user.username, req.user.role, 'UPDATE_CASE', req.ip, `Updated case progress or details for case ID: ${id}`);
+  await req.db.logAction(req.user.username, req.user.role, 'UPDATE_CASE', req.ip, `Updated case progress or details for case ID: ${id}`);
   res.json(updated);
 });
 
 // Append Case Diary entries
-app.post('/api/cases/:id/diary', authenticateJWT, requireRole(['Administrator', 'SCRB Officer', 'District Officer', 'Police Station Officer']), (req, res) => {
+app.post('/api/cases/:id/diary', authenticateJWT, requireRole(['Administrator', 'SCRB Officer', 'District Officer', 'Police Station Officer']), async (req, res) => {
   const { id } = req.params;
   const { entry } = req.body;
 
@@ -74,7 +78,7 @@ app.post('/api/cases/:id/diary', authenticateJWT, requireRole(['Administrator', 
     return res.status(400).json({ error: 'Diary log content is required' });
   }
 
-  const caseFile = db.findOne('cases', c => c.id === id);
+  const caseFile = await req.db.findOne('cases', c => c.id === id);
   if (!caseFile) {
     return res.status(404).json({ error: 'Case file not found' });
   }
@@ -85,14 +89,14 @@ app.post('/api/cases/:id/diary', authenticateJWT, requireRole(['Administrator', 
     entry: entry
   });
 
-  const updated = db.update('cases', id, { diary: updatedDiary });
-  db.logAction(req.user.username, req.user.role, 'ADD_CASE_DIARY', req.ip, `Appended new log to case diary for case ID: ${id}`);
+  const updated = await req.db.update('cases', id, { diary: updatedDiary });
+  await req.db.logAction(req.user.username, req.user.role, 'ADD_CASE_DIARY', req.ip, `Appended new log to case diary for case ID: ${id}`);
   res.json(updated);
 });
 
 // 2. Officer performance metrics
-app.get('/api/officers/analytics', authenticateJWT, (req, res) => {
-  const cases = db.getCollection('cases');
+app.get('/api/officers/analytics', authenticateJWT, async (req, res) => {
+  const cases = await req.db.getCollection('cases');
   
   const officers = [
     { name: 'Kumar Swamy', rank: 'Inspector', district: 'Bengaluru City' },
@@ -134,8 +138,8 @@ app.get('/api/officers/analytics', authenticateJWT, (req, res) => {
 });
 
 // 3. Admin-only Audit Logs
-app.get('/api/admin/audit-logs', authenticateJWT, requireRole(['Administrator']), (req, res) => {
-  res.json(db.getCollection('audit_logs'));
+app.get('/api/admin/audit-logs', authenticateJWT, requireRole(['Administrator']), async (req, res) => {
+  res.json(await req.db.getCollection('audit_logs'));
 });
 
 // Serve frontend build static files in production

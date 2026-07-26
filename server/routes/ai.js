@@ -1,5 +1,4 @@
 const express = require('express');
-const db = require('../db');
 const { authenticateJWT } = require('./auth');
 
 const router = express.Router();
@@ -44,14 +43,14 @@ function computeJaccardSimilarity(f1, f2) {
 }
 
 // 1. Natural Language Search Engine Parser
-router.post('/search', authenticateJWT, (req, res) => {
+router.post('/search', authenticateJWT, async (req, res) => {
   const { query } = req.body;
   if (!query) {
     return res.status(400).json({ error: 'Search query is required' });
   }
 
-  const firs = db.getCollection('firs');
-  const suspects = db.getCollection('suspects');
+  const firs = await req.db.getCollection('firs');
+  const suspects = await req.db.getCollection('suspects');
 
   const normalizedQuery = query.toLowerCase();
   
@@ -132,8 +131,8 @@ router.post('/search', authenticateJWT, (req, res) => {
 });
 
 // 2. Modus Operandi Clustering Engine
-router.get('/mo-clusters', authenticateJWT, (req, res) => {
-  const firs = db.getCollection('firs');
+router.get('/mo-clusters', authenticateJWT, async (req, res) => {
+  const firs = await req.db.getCollection('firs');
   
   // Filter only solved or active cases
   const workingSet = firs.slice(0, 150);
@@ -176,9 +175,9 @@ router.get('/mo-clusters', authenticateJWT, (req, res) => {
 });
 
 // 3. AI Crime Forecasting and Predictive Policing
-router.get('/forecast', authenticateJWT, (req, res) => {
-  const firs = db.getCollection('firs');
-  const stations = db.getCollection('police_stations');
+router.get('/forecast', authenticateJWT, async (req, res) => {
+  const firs = await req.db.getCollection('firs');
+  const stations = await req.db.getCollection('police_stations');
 
   // Compute baseline risk values per district
   const districts = ['Bengaluru City', 'Mysuru', 'Belagavi', 'Hubballi-Dharwad', 'Mangaluru (Dakshina Kannada)', 'Kalaburagi', 'Shivamogga', 'Tumakuru', 'Udupi', 'Kolar'];
@@ -252,33 +251,34 @@ router.get('/forecast', authenticateJWT, (req, res) => {
 });
 
 // 4. AI narrative creator
-router.post('/narrative', authenticateJWT, (req, res) => {
+router.post('/narrative', authenticateJWT, async (req, res) => {
   const { suspectId } = req.body;
   if (!suspectId) {
     return res.status(400).json({ error: 'Suspect ID is required' });
   }
 
-  const suspect = db.findOne('suspects', s => s.id === suspectId);
+  const suspect = await req.db.findOne('suspects', s => s.id === suspectId);
   if (!suspect) {
     return res.status(404).json({ error: 'Suspect profile not found' });
   }
 
-  const networks = db.getCollection('networks');
-  const firs = db.getCollection('firs');
+  const networks = await req.db.getCollection('networks');
+  const firs = await req.db.getCollection('firs');
+  const suspects = await req.db.getCollection('suspects');
 
   // Find linked crimes (edges where suspect is linked to fir)
   const crimeLinks = networks.filter(net => net.source_id === suspect.id && net.type === 'SuspectInvolved');
   const casesLinked = crimeLinks.map(link => firs.find(f => f.id === link.target_id)).filter(Boolean);
 
   // Find accomplices (networks linked to other suspects)
-  const associateLinks = networks.filter(net => 
-    (net.source_id === suspect.id || net.target_id === suspect.id) && 
+  const associateLinks = networks.filter(net =>
+    (net.source_id === suspect.id || net.target_id === suspect.id) &&
     net.type !== 'SuspectInvolved'
   );
-  
+
   const associates = associateLinks.map(link => {
     const peerId = link.source_id === suspect.id ? link.target_id : link.source_id;
-    const peer = db.findOne('suspects', s => s.id === peerId);
+    const peer = suspects.find(s => s.id === peerId);
     return peer ? `${peer.name} (${peer.alias}) via [${link.type}]` : null;
   }).filter(Boolean);
 
@@ -308,16 +308,16 @@ ${casesLinked.map(c => `- **${c.id}**: Incident of ${c.category} in ${c.district
 });
 
 // 5. Chatbot Interface
-router.post('/chatbot', authenticateJWT, (req, res) => {
+router.post('/chatbot', authenticateJWT, async (req, res) => {
   const { question } = req.body;
   if (!question) {
     return res.status(400).json({ error: 'Question string is required' });
   }
 
   const query = question.toLowerCase();
-  const firs = db.getCollection('firs');
-  const suspects = db.getCollection('suspects');
-  const cases = db.getCollection('cases');
+  const firs = await req.db.getCollection('firs');
+  const suspects = await req.db.getCollection('suspects');
+  const cases = await req.db.getCollection('cases');
 
   let answer = '';
 

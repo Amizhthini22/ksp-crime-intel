@@ -1,14 +1,13 @@
 const express = require('express');
-const db = require('../db');
 const { authenticateJWT } = require('./auth');
 
 const router = express.Router();
 
 // Helper: Compile Graph representation from networks and fir links
-function buildGraph() {
-  const suspects = db.getCollection('suspects');
-  const networks = db.getCollection('networks');
-  const firs = db.getCollection('firs');
+async function buildGraph(db) {
+  const suspects = await db.getCollection('suspects');
+  const networks = await db.getCollection('networks');
+  const firs = await db.getCollection('firs');
 
   const nodes = [];
   const edges = [];
@@ -51,15 +50,15 @@ function buildGraph() {
 }
 
 // 1. Get complete graph layout for visual network
-router.get('/network', authenticateJWT, (req, res) => {
-  const graph = buildGraph();
+router.get('/network', authenticateJWT, async (req, res) => {
+  const graph = await buildGraph(req.db);
   res.json(graph);
 });
 
 // 2. Compute network centrality algorithms
-router.get('/metrics', authenticateJWT, (req, res) => {
-  const suspects = db.getCollection('suspects');
-  const networks = db.getCollection('networks');
+router.get('/metrics', authenticateJWT, async (req, res) => {
+  const suspects = await req.db.getCollection('suspects');
+  const networks = await req.db.getCollection('networks');
 
   const N = suspects.length;
   if (N === 0) return res.json({});
@@ -196,14 +195,14 @@ router.get('/metrics', authenticateJWT, (req, res) => {
 });
 
 // 3. Shortest Path connection path solver (BFS search)
-router.post('/shortest-path', authenticateJWT, (req, res) => {
+router.post('/shortest-path', authenticateJWT, async (req, res) => {
   const { sourceId, targetId } = req.body;
   if (!sourceId || !targetId) {
     return res.status(400).json({ error: 'Source ID and Target ID are required' });
   }
 
-  const suspects = db.getCollection('suspects');
-  const networks = db.getCollection('networks');
+  const suspects = await req.db.getCollection('suspects');
+  const networks = await req.db.getCollection('networks');
 
   // Adjacency representation with Edge descriptions
   const adj = {};
@@ -245,7 +244,7 @@ router.post('/shortest-path', authenticateJWT, (req, res) => {
 
   // Construct node and edge detail representation for frontend
   const pathDetails = foundPath.map((nodeId, idx) => {
-    const suspect = db.findOne('suspects', s => s.id === nodeId);
+    const suspect = suspects.find(s => s.id === nodeId);
     let edgeRelation = null;
     if (idx > 0) {
       const prevNode = foundPath[idx - 1];
