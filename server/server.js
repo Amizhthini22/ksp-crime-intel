@@ -149,7 +149,12 @@ app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, '../client/dist/index.html'));
 });
 
-// Start Server
-app.listen(PORT, () => {
-  console.log(`KSP platform server running on port http://localhost:${PORT}`);
-});
+// Start Server (local dev only — Catalyst's Advanced I/O runtime requires
+// the app as a module and handles listening itself)
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`KSP platform server running on port http://localhost:${PORT}`);
+  });
+}
+
+module.exports = app;
