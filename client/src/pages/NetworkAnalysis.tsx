@@ -1,3 +1,4 @@
+import { API_BASE } from '../config';
 import React, { useState, useEffect, useRef } from 'react';
 import { Share2, GitBranch, Shield, Zap, Search } from 'lucide-react';
 
@@ -44,8 +45,8 @@ export default function NetworkAnalysis() {
     try {
       const token = localStorage.getItem('token');
       const [netRes, metRes] = await Promise.all([
-        fetch('/api/graph/network', { headers: { Authorization: `Bearer ${token}` } }),
-        fetch('/api/graph/metrics', { headers: { Authorization: `Bearer ${token}` } })
+        fetch(`${API_BASE}/api/graph/network`, { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(`${API_BASE}/api/graph/metrics`, { headers: { Authorization: `Bearer ${token}` } })
       ]);
 
       const netData = await netRes.json();
@@ -265,7 +266,7 @@ export default function NetworkAnalysis() {
 
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch('/api/graph/shortest-path', {
+      const res = await fetch(`${API_BASE}/api/graph/shortest-path`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ sourceId: sourceSuspect, targetId: targetSuspect })

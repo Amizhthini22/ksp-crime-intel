@@ -1,0 +1,1 @@
+export const API_BASE = 'https://crimeintelplatform-60080058030.development.catalystserverless.in/server/ksp_api';

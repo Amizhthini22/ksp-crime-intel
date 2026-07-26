@@ -1,3 +1,4 @@
+import { API_BASE } from '../config';
 import { useState, useEffect } from 'react';
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, BarChart, Bar, AreaChart, Area } from 'recharts';
 import { Shield, TrendingUp, AlertTriangle, Users, MapPin, Eye, Bell, Activity } from 'lucide-react';
@@ -12,9 +13,9 @@ export default function Dashboard() {
     async function fetchData() {
       try {
         const [sumRes, trendRes, tempRes] = await Promise.all([
-          fetch('/api/analytics/summary', { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } }),
-          fetch('/api/analytics/trend', { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } }),
-          fetch('/api/analytics/temporal', { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } })
+          fetch(`${API_BASE}/api/analytics/summary`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } }),
+          fetch(`${API_BASE}/api/analytics/trend`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } }),
+          fetch(`${API_BASE}/api/analytics/temporal`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } })
         ]);
 
         const summary = await sumRes.json();

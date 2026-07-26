@@ -1,3 +1,4 @@
+import { API_BASE } from '../config';
 import React, { useState, useEffect } from 'react';
 import { MessageSquare, Send, Mic, Download, CheckCircle, Shield, List, AlertTriangle } from 'lucide-react';
 

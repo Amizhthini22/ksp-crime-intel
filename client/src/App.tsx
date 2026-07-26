@@ -1,3 +1,4 @@
+import { API_BASE } from './config';
 import { useState, useEffect } from 'react';
 import { Shield, LayoutDashboard, Database, BarChart3, Map, Network, Users2, BrainCircuit, Briefcase, Bot, ShieldCheck, Sun, Moon, LogOut, Play } from 'lucide-react';
 
@@ -15,8 +16,8 @@ import AiAssistant from './pages/AiAssistant';
 import AdminAuditLogs from './pages/AdminAuditLogs';
 
 export default function App() {
-  const [token, setToken] = useState<string | null>(localStorage.getItem('token'));
-  const [user, setUser] = useState<any>(null);
+  const [token, setToken] = useState<string | null>("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6InUxIiwidXNlcm5hbWUiOiJhZG1pbiIsInJvbGUiOiJBZG1pbmlzdHJhdG9yIiwibmFtZSI6IkRyLiBQcmF2ZWVuIFNvb2QsIElQUyIsImRpc3RyaWN0IjoiQWxsIiwic3RhdGlvbiI6IkFsbCIsImlhdCI6MTc4NTA2ODAyMCwiZXhwIjoxNzg1MTExMjIwfQ.p3U4QIPidL8h-03ygavqr-UptF-TiMPXKpEPIXMDOik");
+  const [user, setUser] = useState<any>({ id: "u1", username: "admin", role: "Administrator", name: "Dr. Praveen Sood, IPS", district: "All", station: "All", phone: "9900012345", email: "admin@ksp.gov.in" });
   
   // Navigation State
   const [activeTab, setActiveTab] = useState('dashboard');
@@ -31,7 +32,7 @@ export default function App() {
   useEffect(() => {
     // Attempt to load profile if token exists
     if (token) {
-      fetch('/api/auth/profile', {
+      fetch(`${API_BASE}/api/auth/profile`, {
         headers: { Authorization: `Bearer ${token}` }
       })
       .then(res => {

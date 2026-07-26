@@ -1,117 +1,112 @@
-const fs = require('fs');
-const path = require('path');
+const catalyst = require('zcatalyst-sdk-node');
 
-const DB_DIR = path.join(__dirname, 'data');
-const DB_FILE = path.join(DB_DIR, 'database.json');
+// Maps your app's lowercase collection names to actual Catalyst table names
+const TABLE_MAP = {
+  users: 'Users',
+  firs: 'FIRs',
+  suspects: 'Suspects',
+  victims: 'Victims',
+  witnesses: 'Witnesses',
+  evidence: 'Evidence',
+  police_stations: 'PoliceStations',
+  networks: 'Networks',
+  audit_logs: 'AuditLogs',
+  cases: 'Cases'
+};
 
-class JsonDb {
-  constructor() {
-    this.data = {
-      users: [],
-      firs: [],
-      suspects: [],
-      victims: [],
-      witnesses: [],
-      evidence: [],
-      police_stations: [],
-      networks: [],
-      audit_logs: [],
-      cases: []
-    };
-    this.init();
+class CatalystDb {
+  constructor(req) {
+    this.catalystApp = catalyst.initialize(req);
   }
 
-  init() {
-    if (!fs.existsSync(DB_DIR)) {
-      fs.mkdirSync(DB_DIR, { recursive: true });
-    }
-    if (fs.existsSync(DB_FILE)) {
-      try {
-        const fileContent = fs.readFileSync(DB_FILE, 'utf8');
-        this.data = JSON.parse(fileContent);
-      } catch (err) {
-        console.error('Failed to parse database.json, initializing empty DB:', err);
-        this.save();
-      }
-    } else {
-      this.save();
-    }
+  _table(name) {
+    return TABLE_MAP[name] || name;
   }
 
-  save() {
-    try {
-      fs.writeFileSync(DB_FILE, JSON.stringify(this.data, null, 2), 'utf8');
-    } catch (err) {
-      console.error('Failed to save database:', err);
-    }
+  async getCollection(table) {
+    const tableName = this._table(table);
+    const query = `SELECT * FROM ${tableName}`;
+    const result = await this.catalystApp.zcql().executeZCQLQuery(query);
+    return result.map(row => this._flatten(row[tableName]));
   }
 
-  // Generic Querying Methods
-  getCollection(table) {
-    return this.data[table] || [];
+  async find(table, predicateFn) {
+    const all = await this.getCollection(table);
+    return predicateFn ? all.filter(predicateFn) : all;
   }
 
-  find(table, predicate = () => true) {
-    return this.getCollection(table).filter(predicate);
+  async findOne(table, predicateFn) {
+    const all = await this.getCollection(table);
+    return all.find(predicateFn);
   }
 
-  findOne(table, predicate) {
-    return this.getCollection(table).find(predicate);
+  async insert(table, doc) {
+    const tableName = this._table(table);
+    const dataStore = this.catalystApp.datastore();
+    const zcatalystTable = dataStore.table(tableName);
+
+    const customId = doc.id || doc.custom_id || require('crypto').randomUUID();
+    const payload = this._prepareForInsert({ ...doc, custom_id: customId });
+
+    const result = await zcatalystTable.insertRow(payload);
+    return this._flatten(result);
   }
 
-  insert(table, doc) {
-    if (!this.data[table]) {
-      this.data[table] = [];
-    }
-    const newDoc = { id: doc.id || require('crypto').randomUUID(), ...doc, createdAt: new Date().toISOString() };
-    this.data[table].push(newDoc);
-    this.save();
-    return newDoc;
+  async update(table, customId, updates) {
+    const tableName = this._table(table);
+    const existing = await this.findOne(table, r => r.custom_id === customId || r.id === customId);
+    if (!existing) return null;
+
+    const dataStore = this.catalystApp.datastore();
+    const zcatalystTable = dataStore.table(tableName);
+
+    const payload = this._prepareForInsert({ ...updates });
+    payload.ROWID = existing.ROWID;
+
+    const result = await zcatalystTable.updateRow(payload);
+    return this._flatten(result);
   }
 
-  update(table, id, updates) {
-    if (!this.data[table]) return null;
-    const index = this.data[table].findIndex(d => d.id === id);
-    if (index === -1) return null;
+  async delete(table, customId) {
+    const tableName = this._table(table);
+    const existing = await this.findOne(table, r => r.custom_id === customId || r.id === customId);
+    if (!existing) return false;
 
-    this.data[table][index] = {
-      ...this.data[table][index],
-      ...updates,
-      updatedAt: new Date().toISOString()
-    };
-    this.save();
-    return this.data[table][index];
+    const dataStore = this.catalystApp.datastore();
+    const zcatalystTable = dataStore.table(tableName);
+    await zcatalystTable.deleteRow(existing.ROWID);
+    return true;
   }
 
-  delete(table, id) {
-    if (!this.data[table]) return false;
-    const initialLength = this.data[table].length;
-    this.data[table] = this.data[table].filter(d => d.id !== id);
-    if (this.data[table].length !== initialLength) {
-      this.save();
-      return true;
-    }
-    return false;
-  }
-
-  // Audit Logger Helper
-  logAction(username, role, action, ip, details) {
-    this.insert('audit_logs', {
-      username,
-      role,
-      action,
-      ip,
-      details,
+  async logAction(username, role, action, ip, details) {
+    return this.insert('audit_logs', {
+      username, role, action, ip, details,
       timestamp: new Date().toISOString()
     });
   }
 
-  // Reset database with clean data
-  reset(newData) {
-    this.data = { ...this.data, ...newData };
-    this.save();
+  // Stringify any object/array fields (e.g. Cases.diary) before insert/update
+  _prepareForInsert(doc) {
+    const out = { ...doc };
+    delete out.id; // 'id' becomes 'custom_id' — don't send raw 'id' to Catalyst
+    Object.keys(out).forEach(key => {
+      if (typeof out[key] === 'object' && out[key] !== null) {
+        out[key] = JSON.stringify(out[key]);
+      }
+    });
+    return out;
+  }
+
+  // Parse back any JSON-string fields, and expose custom_id as 'id' for your existing code
+  _flatten(row) {
+    if (!row) return row;
+    const out = { ...row };
+    out.id = out.custom_id;
+    if (out.diary && typeof out.diary === 'string') {
+      try { out.diary = JSON.parse(out.diary); } catch (e) { /* leave as-is */ }
+    }
+    return out;
   }
 }
 
-const db = new JsonDb();
-module.exports = db;
+module.exports = (req) => new CatalystDb(req);

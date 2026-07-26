@@ -1,3 +1,4 @@
+import { API_BASE } from '../config';
 import { useState, useEffect } from 'react';
 import { ShieldCheck, Database, KeyRound, Terminal } from 'lucide-react';
 
@@ -12,7 +13,7 @@ export default function AdminAuditLogs() {
     setError('');
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch('/api/admin/audit-logs', {
+      const res = await fetch(`${API_BASE}/api/admin/audit-logs`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.status === 403) {

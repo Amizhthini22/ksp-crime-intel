@@ -1,3 +1,4 @@
+import { API_BASE } from '../config';
 import { useState, useEffect } from 'react';
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, BarChart, Bar, Legend, AreaChart, Area, PieChart, Pie, Cell } from 'recharts';
 import { Activity, Thermometer, Info, ArrowUpRight } from 'lucide-react';
@@ -19,10 +20,10 @@ export default function AdvancedAnalytics() {
       try {
         const token = localStorage.getItem('token');
         const [firsRes, socioRes, anomRes, tempRes] = await Promise.all([
-          fetch('/api/crimes/firs', { headers: { Authorization: `Bearer ${token}` } }),
-          fetch('/api/analytics/socioeconomic', { headers: { Authorization: `Bearer ${token}` } }),
-          fetch('/api/analytics/anomalies', { headers: { Authorization: `Bearer ${token}` } }),
-          fetch('/api/analytics/temporal', { headers: { Authorization: `Bearer ${token}` } })
+          fetch(`${API_BASE}/api/crimes/firs`, { headers: { Authorization: `Bearer ${token}` } }),
+          fetch(`${API_BASE}/api/analytics/socioeconomic`, { headers: { Authorization: `Bearer ${token}` } }),
+          fetch(`${API_BASE}/api/analytics/anomalies`, { headers: { Authorization: `Bearer ${token}` } }),
+          fetch(`${API_BASE}/api/analytics/temporal`, { headers: { Authorization: `Bearer ${token}` } })
         ]);
 
         const fList = await firsRes.json();

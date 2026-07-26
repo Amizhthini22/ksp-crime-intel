@@ -1,3 +1,4 @@
+import { API_BASE } from '../config';
 import { useState, useEffect, useRef } from 'react';
 import { Play, Pause, Layers, Shield, Eye, MapPin, Search, AlertCircle, Compass } from 'lucide-react';
 
@@ -33,7 +34,7 @@ export default function GisIntelligence() {
   const fetchGisData = async () => {
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch('/api/gis/pins', { headers: { Authorization: `Bearer ${token}` } });
+      const res = await fetch(`${API_BASE}/api/gis/pins`, { headers: { Authorization: `Bearer ${token}` } });
       const data = await res.json();
       setPins(data.pins);
       setStations(data.stations);
@@ -78,7 +79,7 @@ export default function GisIntelligence() {
       
       const [nearbyRes, fenceRes] = await Promise.all([
         fetch(`/api/gis/nearby?lat=${lat}&lon=${lon}&radius=20`, { headers: { Authorization: `Bearer ${token}` } }),
-        fetch('/api/gis/check-geofence', {
+        fetch(`${API_BASE}/api/gis/check-geofence`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
           body: JSON.stringify({ latitude: lat, longitude: lon })
