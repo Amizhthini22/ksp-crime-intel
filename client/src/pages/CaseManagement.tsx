@@ -1,3 +1,4 @@
+import { API_BASE } from '../config';
 import { useState, useEffect } from 'react';
 import { Briefcase, UserCheck, Plus, Clock, FileText, CheckCircle2, ShieldAlert } from 'lucide-react';
 
@@ -14,8 +15,8 @@ export default function CaseManagement() {
     try {
       const token = localStorage.getItem('token');
       const [casesRes, offRes] = await Promise.all([
-        fetch('/api/cases', { headers: { Authorization: `Bearer ${token}` } }),
-        fetch('/api/officers/analytics', { headers: { Authorization: `Bearer ${token}` } })
+        fetch(`${API_BASE}/api/cases`, { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(`${API_BASE}/api/officers/analytics`, { headers: { Authorization: `Bearer ${token}` } })
       ]);
 
       const casesData = await casesRes.json();

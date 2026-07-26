@@ -1,3 +1,4 @@
+import { API_BASE } from '../config';
 import { useState, useEffect } from 'react';
 import { Shield, Sparkles, MapPin, Target, Eye, BarChart, ChevronDown, ChevronUp } from 'lucide-react';
 
@@ -10,7 +11,7 @@ export default function AiPredictive() {
     async function fetchForecast() {
       try {
         const token = localStorage.getItem('token');
-        const res = await fetch('/api/ai/forecast', { headers: { Authorization: `Bearer ${token}` } });
+        const res = await fetch(`${API_BASE}/api/ai/forecast`, { headers: { Authorization: `Bearer ${token}` } });
         const data = await res.json();
         setForecasts(data);
         if (data.length > 0) setExpandedIndex(0);

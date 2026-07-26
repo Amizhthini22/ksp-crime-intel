@@ -1,3 +1,4 @@
+import { API_BASE } from '../config';
 import { useState, useEffect } from 'react';
 import { Plus, Trash2, Edit, AlertCircle, FileText, Upload, RefreshCw, CheckCircle } from 'lucide-react';
 
@@ -32,7 +33,7 @@ export default function CrimeManager() {
   const fetchFirs = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/crimes/firs', {
+      const res = await fetch(`${API_BASE}/api/crimes/firs`, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
       if (!res.ok) throw new Error('Failed to load crimes database');
@@ -171,7 +172,7 @@ export default function CrimeManager() {
     }
 
     try {
-      const res = await fetch('/api/crimes/bulk-upload', {
+      const res = await fetch(`${API_BASE}/api/crimes/bulk-upload`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

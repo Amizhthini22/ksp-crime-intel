@@ -1,3 +1,4 @@
+import { API_BASE } from '../config';
 import { useState, useEffect } from 'react';
 import { User, Cpu, ShieldAlert, Layers, MapPin, Calendar, Zap, AlertTriangle } from 'lucide-react';
 
@@ -15,8 +16,8 @@ export default function OffenderMoAnalysis() {
     try {
       const token = localStorage.getItem('token');
       const [suspRes, moRes] = await Promise.all([
-        fetch('/api/crimes/suspects', { headers: { Authorization: `Bearer ${token}` } }),
-        fetch('/api/ai/mo-clusters', { headers: { Authorization: `Bearer ${token}` } })
+        fetch(`${API_BASE}/api/crimes/suspects`, { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(`${API_BASE}/api/ai/mo-clusters`, { headers: { Authorization: `Bearer ${token}` } })
       ]);
 
       const sList = await suspRes.json();
@@ -46,7 +47,7 @@ export default function OffenderMoAnalysis() {
     setNarrative('');
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch('/api/ai/narrative', {
+      const res = await fetch(`${API_BASE}/api/ai/narrative`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ suspectId: id })

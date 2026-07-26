@@ -1,3 +1,4 @@
+import { API_BASE } from './config';
 import { useState, useEffect } from 'react';
 import { Shield, LayoutDashboard, Database, BarChart3, Map, Network, Users2, BrainCircuit, Briefcase, Bot, ShieldCheck, Sun, Moon, LogOut, Play } from 'lucide-react';
 
@@ -31,7 +32,7 @@ export default function App() {
   useEffect(() => {
     // Attempt to load profile if token exists
     if (token) {
-      fetch('/api/auth/profile', {
+      fetch(`${API_BASE}/api/auth/profile`, {
         headers: { Authorization: `Bearer ${token}` }
       })
       .then(res => {
