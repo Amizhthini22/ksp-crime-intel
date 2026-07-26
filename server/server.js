@@ -13,6 +13,11 @@ const aiRouter = require('./routes/ai');
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// Temporary deploy-verification marker — safe to remove once deploy staleness is confirmed/resolved
+app.get('/api/_deploy-check', (req, res) => {
+  res.json({ marker: 'DEPLOY-CHECK-2026-07-26-2340', hasCorsVar: typeof cors !== 'undefined' });
+});
+
 // Enable CORS and parsers
 app.use((req, res, next) => {
   res.header('Access-Control-Allow-Origin', req.headers.origin || '*');
